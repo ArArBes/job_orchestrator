@@ -1,0 +1,82 @@
+version: '3.8'
+
+services:
+  db:
+    container_name: db
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: job_orchestrator
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  job_orchestrator:
+    build: .
+    command: python manage.py runserver 0.0.0.0:8000
+    volumes:
+      - ./job_orchestrator:/app
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      - DB_HOST=db
+      - MYSQL_DATABASE=job_orchestrator
+      - MYSQL_USER=root
+      - MYSQL_PASSWORD=root
+      - REDIS_URL=redis://redis:6379/0
+
+  celery_worker:
+    build: .
+    command: celery -A core worker -l info
+    volumes:
+      - ./job_orchestrator:/app
+    depends_on:
+      - db
+      - redis
+    environment:
+      - DB_HOST=db
+      - MYSQL_DATABASE=job_orchestrator
+      - MYSQL_USER=root
+      - MYSQL_PASSWORD=root
+      - REDIS_URL=redis://redis:6379/0
+
+  celery_beat:
+    build: .
+    command: celery -A core beat -l info
+    volumes:
+      - ./job_orchestrator:/app
+    depends_on:
+      - redis
+      - celery_worker
+    environment:
+      - DB_HOST=db
+      - MYSQL_DATABASE=job_orchestrator
+      - MYSQL_USER=root
+      - MYSQL_PASSWORD=root
+      - REDIS_URL=redis://redis:6379/0
+
+volumes:
+  mysql_data:
