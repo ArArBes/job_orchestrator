@@ -1,11 +1,11 @@
-.PHONY: help all build up down logs migrate shell test test-% clean
+.PHONY: help all build up down logs migrate shell test clean
 
 
 all: build up test
 	@echo "Проект собран, контейнеры запущены, миграции применены, тесты пройдены"
 
 build:
-	docker-compose build
+	docker-compose build --no-cache
 
 up:
 	docker-compose up -d
