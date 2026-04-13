@@ -67,7 +67,7 @@ curl -X POST http://localhost:8000/api/v1/webhook/jobs \
 
 ### Получение статуса задачи
 ```bash
-curl -X GET http://localhost:8000/api/v1/jobs/<job_id>/
+curl -X GET http://localhost:8000/api/v1/jobs/593ab572-04e9-4b69-997b-6ee67f28d2f2
 ```
 
 ### Установить блокировки на хосте
